@@ -83,6 +83,10 @@ Get weather forecasts using your existing Home Assistant weather entities — no
 
 Look up stock prices, cryptocurrency prices, and convert currencies using [Finnhub](https://finnhub.io/) (free tier available). Stocks return current price, daily change, high/low, and company logo. Cryptocurrency queries (BTC, ETH, DOGE, and 25+ others) are automatically resolved via [CoinGecko](https://www.coingecko.com/) for accurate pricing. Currency conversion supports all major forex pairs.
 
+### Alarm
+
+Create, edit, delete, and list wall-clock alarms by voice — one-time or recurring (daily or specific weekdays), including batch creation ("set an alarm every 15 minutes from 8 to 11am"). Alarms ring on the satellite with a snooze/dismiss overlay and persist across restarts. Unlike the other (read-only) tools, this tool performs actions: it calls the companion **[Voice Satellite](https://github.com/jxlarrea/voice-satellite-card-integration)** integration's alarm services, so that integration must be installed. The target satellite is resolved from the request's device, with an optional configured default for requests that have no device context.
+
 ### Auto Display / Auto Play
 
 When the user asks for something specific (e.g. "show me the Mona Lisa"), the card automatically displays the first result. For broader searches, results appear as a browsable list.
@@ -125,6 +129,7 @@ Each tool is configured as a separate entry via **Settings > Devices & Services 
 | **Video Search** | Enter YouTube Data API v3 key → configure max results |
 | **Weather Forecast** | Select daily weather entity → optionally add hourly entity, temperature, and humidity sensors |
 | **Financial Data** | Select provider (Finnhub) → enter API key |
+| **Alarm** | (Optional) select a default satellite — used only when a request has no device context. Requires the Voice Satellite integration |
 
 > Only one entry per tool type is allowed. Use **Configure** to change settings, or remove the entry to disable a tool.
 
