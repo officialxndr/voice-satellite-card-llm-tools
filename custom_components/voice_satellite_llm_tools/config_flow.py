@@ -24,6 +24,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_ALARM_SATELLITE_ENTITY,
     CONF_BRAVE_API_KEY,
     CONF_BRAVE_IMAGE_NUM_RESULTS,
     CONF_BRAVE_SAFESEARCH,
@@ -58,6 +59,7 @@ from .const import (
     DOMAIN,
     FINANCIAL_DEFAULTS,
     IMAGE_SEARCH_DEFAULTS,
+    TOOL_TYPE_ALARM,
     TOOL_TYPE_FINANCIAL,
     TOOL_TYPE_IMAGE_SEARCH,
     TOOL_TYPE_VIDEO_SEARCH,
@@ -85,6 +87,7 @@ STEP_WIKIPEDIA = "wikipedia"
 STEP_WEATHER = "weather"
 STEP_FINANCIAL_PROVIDER = "financial_provider"
 STEP_FINNHUB_FINANCIAL = "finnhub_financial"
+STEP_ALARM = "alarm"
 
 SAFESEARCH_OPTIONS = {
     "off": "Off",
@@ -326,6 +329,27 @@ def get_finnhub_financial_schema(defaults: dict | None = None) -> vol.Schema:
     )
 
 
+def get_alarm_schema(defaults: dict | None = None) -> vol.Schema:
+    """Schema for the Alarm tool configuration.
+
+    The only setting is an optional default satellite, used when an alarm
+    request arrives without a device context (e.g. a text assistant). When a
+    request comes from a satellite device, that device is targeted instead.
+    """
+    d = defaults or {}
+    schema: dict = {}
+    key = vol.Optional(CONF_ALARM_SATELLITE_ENTITY)
+    if d.get(CONF_ALARM_SATELLITE_ENTITY):
+        key = vol.Optional(
+            CONF_ALARM_SATELLITE_ENTITY,
+            default=d.get(CONF_ALARM_SATELLITE_ENTITY),
+        )
+    schema[key] = EntitySelector(
+        EntitySelectorConfig(domain="assist_satellite", integration="voice_satellite")
+    )
+    return vol.Schema(schema)
+
+
 # Map provider to (step_id, schema_func)
 FINANCIAL_PROVIDER_STEP_MAP = {
     CONF_FINANCIAL_PROVIDER_FINNHUB: (
@@ -420,6 +444,14 @@ class VoiceSatelliteLlmToolsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN)
             return self.async_show_form(
                 step_id=STEP_FINANCIAL_PROVIDER,
                 data_schema=get_financial_provider_schema(),
+            )
+
+        if tool_type == TOOL_TYPE_ALARM:
+            if self._existing_entry_for_tool_type(TOOL_TYPE_ALARM):
+                return self.async_abort(reason="alarm_already_configured")
+            return self.async_show_form(
+                step_id=STEP_ALARM,
+                data_schema=get_alarm_schema(),
             )
 
         return self.async_abort(reason="unknown_tool_type")
@@ -622,6 +654,21 @@ class VoiceSatelliteLlmToolsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title=title, data=self.config_data)
 
+    async def async_step_alarm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Configure the Alarm tool (optional default satellite)."""
+        if user_input is None:
+            return self.async_show_form(
+                step_id=STEP_ALARM,
+                data_schema=get_alarm_schema(),
+            )
+
+        self.config_data.update(user_input)
+        await self.async_set_unique_id(f"{DOMAIN}_alarm")
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title="Alarm", data=self.config_data)
+
     @staticmethod
     @callback
     def async_get_options_flow(
@@ -664,6 +711,9 @@ class VoiceSatelliteLlmToolsOptionsFlow(config_entries.OptionsFlow):
 
         if tool_type == TOOL_TYPE_FINANCIAL:
             return await self.async_step_financial_provider(user_input)
+
+        if tool_type == TOOL_TYPE_ALARM:
+            return await self.async_step_alarm(user_input)
 
         return self.async_abort(reason="unknown_tool_type")
 
@@ -849,6 +899,21 @@ class VoiceSatelliteLlmToolsOptionsFlow(config_entries.OptionsFlow):
         title = f"Financial Data - {provider}"
         self.hass.config_entries.async_update_entry(
             self.config_entry, title=title
+        )
+        return self.async_create_entry(data=self.config_data)
+
+    async def async_step_alarm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Options: Alarm tool settings (optional default satellite)."""
+        if user_input is None:
+            schema = get_alarm_schema(self.config_data)
+            schema = self.add_suggested_values_to_schema(schema, self.config_data)
+            return self.async_show_form(step_id=STEP_ALARM, data_schema=schema)
+
+        # An omitted optional entity should clear the stored default.
+        self.config_data[CONF_ALARM_SATELLITE_ENTITY] = user_input.get(
+            CONF_ALARM_SATELLITE_ENTITY, ""
         )
         return self.async_create_entry(data=self.config_data)
 

@@ -12,6 +12,7 @@ TOOL_TYPE_WEB_SEARCH = "web_search"
 TOOL_TYPE_WIKIPEDIA = "wikipedia"
 TOOL_TYPE_WEATHER = "weather"
 TOOL_TYPE_FINANCIAL = "financial_data"
+TOOL_TYPE_ALARM = "alarm"
 
 CONF_TOOL_TYPES = {
     TOOL_TYPE_IMAGE_SEARCH: "Image Search",
@@ -20,6 +21,7 @@ CONF_TOOL_TYPES = {
     TOOL_TYPE_WIKIPEDIA: "Wikipedia",
     TOOL_TYPE_WEATHER: "Weather Forecast",
     TOOL_TYPE_FINANCIAL: "Financial Data",
+    TOOL_TYPE_ALARM: "Alarm",
 }
 
 # LLM API identifiers
@@ -77,6 +79,27 @@ WEATHER_SERVICES_PROMPT = (
     "When the user asks about the weather, temperature, or forecast for today, "
     "tomorrow, a specific day of the week, or the upcoming week, use the "
     "get_weather_forecast tool with the appropriate range parameter."
+)
+
+# Alarm LLM API identifiers
+ALARM_API_NAME = "Voice Satellite: Alarm"
+ALARM_API_ID = "voice_satellite_llm_tools_alarm"
+
+# Optional default satellite (used when the request has no device context)
+CONF_ALARM_SATELLITE_ENTITY = "alarm_satellite_entity"
+
+ALARM_SERVICES_PROMPT = (
+    "You may use the manage_alarms tool to create, edit, delete, and list "
+    "wall-clock alarms on the user's Voice Satellite. "
+    "Use operation 'create' to set alarms, 'update' to change one, 'delete' "
+    "to remove one, and 'list' to read the current alarms. "
+    "Always express times as 24-hour 'HH:MM'. To set several alarms at once "
+    "(e.g. 'every 15 minutes from 8 to 11am'), expand them yourself into the "
+    "'times' list (e.g. ['08:00','08:15',...,'11:00']). "
+    "Set 'repeat' to 'none' for a one-time alarm, 'daily' for every day, "
+    "'weekdays', 'weekends', or a comma-separated list of day names "
+    "(e.g. 'mon,wed,fri'). For a one-time alarm on a specific day, set 'date' "
+    "to 'YYYY-MM-DD'. To edit or delete, first use 'list' to get the alarm_id."
 )
 
 # Provider selection
